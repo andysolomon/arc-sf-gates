@@ -1,0 +1,66 @@
+name: arc-sf-gates
+on:
+  workflow_call:
+    inputs:
+      preset:
+        description: recommended, strict, or all
+        required: false
+        type: string
+        default: recommended
+      paths:
+        description: Comma-separated paths to lint
+        required: false
+        type: string
+        default: .
+      runner:
+        description: eslint, oxlint, or both
+        required: false
+        type: string
+        default: both
+      code-analyzer:
+        description: Also run Salesforce Code Analyzer
+        required: false
+        type: boolean
+        default: false
+      max-warnings:
+        description: Fail when warning count exceeds this value. Empty does not fail on warnings.
+        required: false
+        type: string
+        default: ""
+      baseline:
+        description: Ratchet baseline JSON path. Empty skips it.
+        required: false
+        type: string
+        default: ""
+      changed-only:
+        description: Limit annotations to the pull request diff
+        required: false
+        type: boolean
+        default: false
+      base-ref:
+        description: Git ref used with changed-only
+        required: false
+        type: string
+        default: ""
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: arc-sf-gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gate
+        uses: andysolomon/arc-sf-gates@main
+        with:
+          preset: ${{ inputs.preset }}
+          paths: ${{ inputs.paths }}
+          runner: ${{ inputs.runner }}
+          code-analyzer: ${{ inputs.code-analyzer && 'true' || 'false' }}
+          max-warnings: ${{ inputs.max-warnings }}
+          baseline: ${{ inputs.baseline }}
+          changed-only: ${{ inputs.changed-only && 'true' || 'false' }}
+          base-ref: ${{ inputs.base-ref }}

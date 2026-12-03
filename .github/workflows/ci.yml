@@ -1,0 +1,61 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm run index
+      - name: Gate rejects bad fixtures
+        run: |
+          set +e
+          node dist/cli.js --preset recommended --runner both --paths examples/bad --format text
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "examples/bad must fail the gate"
+            exit 1
+          fi
+      - name: Gate accepts good fixtures
+        run: node dist/cli.js --preset recommended --runner both --paths examples/good --format text
+      - name: Strict preset accepts good fixtures
+        run: node dist/cli.js --preset strict --runner both --paths examples/good --format text
+  action:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Action fails on bad fixtures
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          preset: recommended
+          paths: examples/bad
+          runner: both
+          code-analyzer: "false"
+      - name: Confirm the bad-fixture run failed
+        run: |
+          if [ "${{ steps.bad.outcome }}" != "failure" ]; then
+            echo "the composite action must fail examples/bad"
+            exit 1
+          fi
+      - name: Action passes good fixtures
+        uses: ./
+        with:
+          preset: recommended
+          paths: examples/good
+          runner: both
+          code-analyzer: "false"

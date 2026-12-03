@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>67.0</apiVersion>
+    <label>Create One By One</label>
+    <processType>AutoLaunchedFlow</processType>
+    <loops>
+        <name>Each_Row</name>
+        <nextValueConnector>
+            <targetReference>Create_One</targetReference>
+        </nextValueConnector>
+    </loops>
+    <recordCreates>
+        <name>Create_One</name>
+        <object>Account</object>
+    </recordCreates>
+</Flow>
