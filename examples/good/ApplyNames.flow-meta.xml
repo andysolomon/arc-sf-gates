@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>67.0</apiVersion>
+    <label>Apply Order Names</label>
+    <processType>AutoLaunchedFlow</processType>
+    <loops>
+        <name>Each_Order</name>
+        <nextValueConnector>
+            <targetReference>Set_Name</targetReference>
+        </nextValueConnector>
+        <noMoreValuesConnector>
+            <targetReference>Update_Orders</targetReference>
+        </noMoreValuesConnector>
+    </loops>
+    <assignments>
+        <name>Set_Name</name>
+        <connector>
+            <targetReference>Each_Order</targetReference>
+        </connector>
+    </assignments>
+    <recordUpdates>
+        <name>Update_Orders</name>
+        <faultConnector>
+            <targetReference>Log_Fault</targetReference>
+        </faultConnector>
+    </recordUpdates>
+    <assignments>
+        <name>Log_Fault</name>
+    </assignments>
+</Flow>
