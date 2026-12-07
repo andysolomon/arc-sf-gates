@@ -1,0 +1,87 @@
+name: arc-sf-gates
+description: Fail a pull request when arc-sf-gates reports an error-severity violation.
+inputs:
+  preset:
+    description: recommended, strict, or all
+    required: false
+    default: recommended
+  paths:
+    description: Comma-separated paths to lint
+    required: false
+    default: .
+  runner:
+    description: eslint, oxlint, or both
+    required: false
+    default: both
+  code-analyzer:
+    description: Also run sf code-analyzer with the shipped config
+    required: false
+    default: "false"
+  max-warnings:
+    description: Fail when warnings exceed this count. Empty means warnings do not fail the job.
+    required: false
+    default: ""
+  baseline:
+    description: Path to the ratchet baseline JSON, relative to the workspace. Empty skips the baseline.
+    required: false
+    default: ""
+  changed-only:
+    description: Only report files in the pull request diff
+    required: false
+    default: "false"
+  base-ref:
+    description: Git ref to diff against when changed-only is true
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Prepare arc-sf-gates
+      shell: bash
+      run: |
+        set -euo pipefail
+        copy="$RUNNER_TEMP/arc-sf-gates"
+        rm -rf "$copy"
+        mkdir -p "$copy"
+        cp -a "${{ github.action_path }}/." "$copy/"
+        cd "$copy"
+        npm ci
+        npm run build
+        echo "ARC_SF_GATES_BIN=$copy/dist/cli.js" >> "$GITHUB_ENV"
+    - name: Install Salesforce Code Analyzer
+      if: inputs.code-analyzer == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        java -version
+        npm install -g @salesforce/cli
+        sf plugins install @salesforce/plugin-code-analyzer
+    - name: Run arc-sf-gates
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        set -euo pipefail
+        echo "::add-matcher::${{ github.action_path }}/.github/arc-sf-gates-matcher.json"
+        args=(
+          --preset "${{ inputs.preset }}"
+          --runner "${{ inputs.runner }}"
+          --paths "${{ inputs.paths }}"
+          --format github
+        )
+        if [ -n "${{ inputs.max-warnings }}" ]; then
+          args+=(--max-warnings "${{ inputs.max-warnings }}")
+        fi
+        if [ -n "${{ inputs.baseline }}" ]; then
+          args+=(--baseline "${{ inputs.baseline }}")
+        fi
+        if [ "${{ inputs.changed-only }}" = "true" ]; then
+          args+=(--changed-only)
+        fi
+        if [ -n "${{ inputs.base-ref }}" ]; then
+          args+=(--base-ref "${{ inputs.base-ref }}")
+        fi
+        if [ "${{ inputs.code-analyzer }}" = "true" ]; then
+          args+=(--code-analyzer)
+          args+=(--code-analyzer-config "${{ github.action_path }}/tools/code-analyzer.yml")
+        fi
+        node "$ARC_SF_GATES_BIN" "${args[@]}"

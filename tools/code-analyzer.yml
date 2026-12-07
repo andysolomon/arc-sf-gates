@@ -1,0 +1,112 @@
+# Optional companion for `sf code-analyzer run`.
+# The primary runner is ESLint (Apex, XML, and JavaScript) and Oxlint (JavaScript).
+# Regex rules below are original. They are blunt text checks for gaps the
+# bundled engines miss or mis-state on API 67. They are not copied from sf-skills.
+
+rules:
+  pmd:
+    OperationWithLimitsInLoop:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    ApexSOQLInjection:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    ApexUnitTestShouldNotUseSeeAllData:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    AvoidHardcodingId:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    EmptyCatchBlock:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    ApexInsecureEndpoint:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    AvoidLogicInTrigger:
+      severity: 2
+      tags: ["Recommended", "arc-sf-gates"]
+    AvoidDebugStatements:
+      severity: 4
+      tags: ["arc-sf-gates"]
+  flow:
+    DbInLoop:
+      severity: 1
+      tags: ["Recommended", "arc-sf-gates"]
+    MissingFaultHandler:
+      severity: 2
+      tags: ["arc-sf-gates"]
+
+engines:
+  regex:
+    custom_rules:
+      WithSecurityEnforced:
+        regex: /WITH\s+SECURITY_ENFORCED/g
+        file_extensions: [".cls", ".trigger"]
+        description: "WITH SECURITY_ENFORCED does not compile at API 67."
+        violation_message: "Delete WITH SECURITY_ENFORCED. User mode is the default. Write WITH USER_MODE only to make that explicit. Do not lower apiVersion to keep this clause."
+        severity: 1
+        tags: ["Recommended", "Security", "arc-sf-gates"]
+      ExplicitWithoutSharing:
+        regex: /\bwithout\s+sharing\b/g
+        file_extensions: [".cls"]
+        description: "Explicit without sharing bypasses record visibility."
+        violation_message: "Remove without sharing. On API 67 an omitted keyword already runs with sharing. Isolate a real elevation and gate it with a Custom Permission."
+        severity: 1
+        tags: ["Recommended", "Security", "arc-sf-gates"]
+      SeeAllDataTrue:
+        regex: /SeeAllData\s*=\s*true/g
+        file_extensions: [".cls"]
+        description: "Tests must not read org data."
+        violation_message: "Remove SeeAllData=true. Insert the rows in the test."
+        severity: 1
+        tags: ["Recommended", "arc-sf-gates"]
+      WithSystemMode:
+        regex: /WITH\s+SYSTEM_MODE/g
+        file_extensions: [".cls", ".trigger"]
+        description: "System mode opts out of the API 67 user-mode default."
+        violation_message: "Delete WITH SYSTEM_MODE. User mode is already the default."
+        severity: 1
+        tags: ["Recommended", "Security", "arc-sf-gates"]
+      AccessLevelSystemMode:
+        regex: /AccessLevel\s*\.\s*SYSTEM_MODE/g
+        file_extensions: [".cls", ".trigger"]
+        description: "AccessLevel.SYSTEM_MODE opts out of user mode."
+        violation_message: "Pass AccessLevel.USER_MODE or omit the access level. Do not use SYSTEM_MODE to see fields the user cannot read."
+        severity: 1
+        tags: ["Recommended", "Security", "arc-sf-gates"]
+      HardcodedSalesforceId:
+        regex: /['"](?<target>[\da-zA-Z]{15}(?:[\da-zA-Z]{3})?)['"]/g
+        file_extensions: [".cls", ".trigger", ".js"]
+        description: "Quoted 15 or 18 character tokens that look like Salesforce ids."
+        violation_message: "Query by DeveloperName or an external id. Do not paste an org id. This regex is blunt and can match ordinary tokens of the same length."
+        severity: 2
+        tags: ["Recommended", "arc-sf-gates"]
+      SetEndpointHttp:
+        regex: /setEndpoint\(\s*['"]https?:\/\//g
+        file_extensions: [".cls", ".trigger"]
+        description: "Callout endpoint written as an http(s) URL."
+        violation_message: "Use callout:YourNamedCredential. Do not leave the host in source."
+        severity: 1
+        tags: ["Recommended", "Security", "arc-sf-gates"]
+      FutureAnnotation:
+        regex: /@future\b/g
+        file_extensions: [".cls"]
+        description: "New @future methods."
+        violation_message: "Implement Queueable and call System.enqueueJob. @future cannot take sObjects."
+        severity: 4
+        tags: ["arc-sf-gates"]
+      ModifyAllData:
+        regex: /<name>\s*(?:ModifyAllData|ViewAllData)\s*<\/name>/g
+        file_extensions: [".xml"]
+        description: "ModifyAllData or ViewAllData in metadata XML."
+        violation_message: "Remove ModifyAllData and ViewAllData. Grant the object permissions the feature needs."
+        severity: 1
+        tags: ["Security", "arc-sf-gates"]
+      FieldPermissionsElement:
+        regex: /<fieldPermissions>/g
+        file_extensions: [".xml"]
+        description: "fieldPermissions element. Blunt: also matches permission sets, which are allowed."
+        violation_message: "If this element is inside a Profile, move it to a permission set. Ignore the hit when the file is already a permission set. The ESLint rule meta-profiles-not-permsets is the precise check."
+        severity: 4
+        tags: ["arc-sf-gates"]

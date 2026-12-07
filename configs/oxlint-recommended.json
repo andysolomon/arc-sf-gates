@@ -1,0 +1,20 @@
+{
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "jsPlugins": [
+    {
+      "name": "arc-sf-gates",
+      "specifier": "@andysolomon/arc-sf-gates/oxlint"
+    }
+  ],
+  "rules": {
+    "arc-sf-gates/no-hardcoded-id": "error"
+  }
+}
